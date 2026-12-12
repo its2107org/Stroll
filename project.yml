@@ -1,0 +1,117 @@
+name: Stroll
+options:
+  deploymentTarget:
+    iOS: "26.1"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    # Replaced with the real Apple Team ID when building for TestFlight.
+    DEVELOPMENT_TEAM: STROLLDEV0
+    STROLL_BUNDLE_ID: com.$(DEVELOPMENT_TEAM).stroll
+    STROLL_KEYCHAIN_GROUP: $(AppIdentifierPrefix)com.$(DEVELOPMENT_TEAM).stroll.shared
+    # Where Decant and Agenda keep Ian's Claude key, so Stroll can use the same one.
+    STROLL_DECANT_GROUP: $(AppIdentifierPrefix)com.$(DEVELOPMENT_TEAM).decant
+    STROLL_AGENDA_GROUP: $(AppIdentifierPrefix)com.$(DEVELOPMENT_TEAM).agenda.shared
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Manual
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Stroll:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared/Core
+      - path: Shared/Intents
+      - path: Shared/Resources
+        buildPhase: resources
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Stroll
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.navigation
+        StrollKeychainGroup: $(STROLL_KEYCHAIN_GROUP)
+        StrollDecantGroup: $(STROLL_DECANT_GROUP)
+        StrollAgendaGroup: $(STROLL_AGENDA_GROUP)
+        NSLocationWhenInUseUsageDescription: Stroll shows where you are on the map, plans walks from here and finds your nearest subway station.
+        NSCalendarsWriteOnlyAccessUsageDescription: Stroll adds weekend events you choose to your calendar.
+        UIBackgroundModes:
+          - fetch
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - stroll.weekend
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes:
+              - stroll
+    entitlements:
+      path: App/Stroll.entitlements
+      properties:
+        keychain-access-groups:
+          - $(STROLL_KEYCHAIN_GROUP)
+          - $(STROLL_DECANT_GROUP)
+          - $(STROLL_AGENDA_GROUP)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STROLL_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) STROLL_APP
+    dependencies:
+      - target: StrollWidget
+        embed: true
+        codeSign: true
+
+  StrollWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared/Core
+      - path: Shared/Intents
+      - path: Shared/Resources
+        buildPhase: resources
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Stroll
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        StrollKeychainGroup: $(STROLL_KEYCHAIN_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/StrollWidget.entitlements
+      properties:
+        keychain-access-groups:
+          - $(STROLL_KEYCHAIN_GROUP)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STROLL_BUNDLE_ID).Widget
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+schemes:
+  Stroll:
+    build:
+      targets:
+        Stroll: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -1,0 +1,30 @@
+name: Refresh subway stations
+on:
+  workflow_dispatch:
+  schedule:
+    # Twice a year, in case stations change.
+    - cron: "13 6 2 1,7 *"
+
+jobs:
+  stations:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the station list from the MTA
+        run: python3 scripts/make_stations.py
+      - name: Save it
+        run: |
+          git config user.name "stroll-ci"
+          git config user.email "stroll-ci@users.noreply.github.com"
+          git add Shared/Resources/stations.json
+          git diff --cached --quiet && { echo "No change"; exit 0; }
+          git commit -m "Refresh subway stations" --quiet
+          git push origin HEAD:${GITHUB_REF_NAME}
+      - name: Check the live train feeds answer
+        run: |
+          for f in "" -ace -bdfm -g -jz -nqrw -l -si; do
+            code=$(curl -s -o /tmp/feed -w "%{http_code}" "https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2Fgtfs$f")
+            echo "::notice::feed gtfs$f -> $code, $(wc -c < /tmp/feed) bytes"
+          done
